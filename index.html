@@ -1,0 +1,864 @@
+<!doctype html>
+<!--
+ Copyright 2026 yusancky
+
+ Licensed under the Apache License, Version 2.0 (the "License");
+ you may not use this file except in compliance with the License.
+ You may obtain a copy of the License at
+
+     http://www.apache.org/licenses/LICENSE-2.0
+
+ Unless required by applicable law or agreed to in writing, software
+ distributed under the License is distributed on an "AS IS" BASIS,
+ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ See the License for the specific language governing permissions and
+ limitations under the License.
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PaperCrate</title>
+    <link rel="stylesheet" href="ai-assistant/styles.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+      crossorigin="anonymous"
+      onerror="
+        this.onerror = null;
+        this.href =
+          'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css';
+      "
+    />
+    <style>
+      .katex-mathml {
+        display: none !important;
+      }
+      :root {
+        --bg: #f6f7f9;
+        --card: #ffffff;
+        --line: #e4e7ec;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --gray: #eceef1;
+        --gray-hover: #e2e5ea;
+        --accent: #2563eb;
+      }
+      {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        transition: padding-right 0.18s ease;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+      }
+      body.ai-open {
+        padding-right: var(--ai-w, 440px);
+      }
+      body.ai-resizing {
+        transition: none;
+      }
+      .wrap {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 24px 16px 80px;
+      }
+      header {
+        position: relative;
+        margin-bottom: 18px;
+      }
+      .github-link {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--card);
+        color: #1f2937;
+        transition: 0.15s;
+      }
+      .github-link:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .github-link svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      h1 {
+        font-size: 23px;
+        margin: 0 0 20px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0 0 14px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 8px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: 0.15s;
+      }
+      .btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .tab {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--muted);
+        padding: 8px 18px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: 0.15s;
+      }
+      .tab.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .panel {
+        display: none;
+      }
+      .panel.active {
+        display: block;
+      }
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 0 0 12px;
+      }
+      .section-head h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .item {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+      }
+      .item-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .q-check-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--muted);
+        cursor: pointer;
+        user-select: none;
+      }
+      .q-check-wrap input {
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+        accent-color: var(--accent);
+      }
+      .item.selected {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+      }
+      .badge {
+        background: #eef4ff;
+        color: #1d4ed8;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .qtitle {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .page-crop {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 4px;
+      }
+      .q-text {
+        background: #fbfcfe;
+        border: 1px solid #eef1f5;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 15px;
+        line-height: 1.75;
+        color: #1f2937;
+        white-space: pre-wrap;
+        overflow-x: auto;
+      }
+      .q-text .katex {
+        font-size: 1.02em;
+      }
+      .question img {
+        margin-bottom: 4px;
+      }
+      .toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--gray);
+        border: 1px solid #dfe3e8;
+        border-radius: 8px;
+        padding: 9px 12px;
+        color: #4b5563;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.15s;
+        margin-top: 10px;
+      }
+      .toggle:hover {
+        background: var(--gray-hover);
+        color: var(--ink);
+      }
+      .toggle[aria-expanded="true"] {
+        background: #e6f0ff;
+        border-color: #c7dcff;
+        color: #1d4ed8;
+      }
+      .toggle:disabled {
+        opacity: 0.65;
+        cursor: default;
+      }
+      .toggle:disabled:hover {
+        background: var(--gray);
+        border-color: #dfe3e8;
+        color: #4b5563;
+      }
+      .arrow {
+        transition: transform 0.15s;
+      }
+      .toggle[aria-expanded="true"] .arrow {
+        transform: rotate(180deg);
+      }
+      .answer {
+        margin-top: 12px;
+        border-left: 3px solid var(--accent);
+        padding-left: 12px;
+      }
+      .answer-text {
+        background: #f8fafc;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-weight: 600;
+        color: #0f172a;
+        margin-bottom: 8px;
+      }
+      .answer img {
+        margin-bottom: 6px;
+      }
+      .explain {
+        background: #f8fafc;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 14px;
+        font-size: 14px;
+        color: #334155;
+        margin-bottom: 8px;
+      }
+      .explain b {
+        color: #0f172a;
+      }
+      body.frost .mcq .ansval {
+        filter: blur(5px);
+        user-select: none;
+        transition: filter 0.15s;
+      }
+      body.frost .mcq .ansval:hover {
+        filter: none;
+        user-select: text;
+      }
+      #frostBtn[aria-pressed="true"] {
+        background: #eef4ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #1d4ed8;
+        color: #fff;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 1010;
+      }
+      #helpModal {
+        z-index: 1011;
+      }
+      .modal-backdrop[hidden] {
+        display: none;
+      }
+      .modal {
+        width: min(560px, 100%);
+        height: min(560px, 88vh);
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .modal-sm {
+        width: min(520px, 100%);
+        height: auto;
+        max-height: 82vh;
+      }
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        flex: none;
+      }
+      .modal-head h2 {
+        margin: 0;
+        font-size: 17px;
+      }
+      .modal-close {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 2px 6px;
+      }
+      .modal-close:hover {
+        color: var(--ink);
+      }
+      .dropzone {
+        flex: 1;
+        min-height: 0;
+        margin: 16px 20px 0;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        text-align: center;
+        padding: 20px;
+        transition: 0.15s;
+      }
+      .dropzone:hover,
+      .dropzone.drag-over {
+        border-color: var(--accent);
+        background: #eff6ff;
+      }
+      .drop-icon {
+        font-size: 30px;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .drop-title {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .drop-hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .modal-url {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 14px 20px;
+        flex: none;
+      }
+      .modal-url input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .modal-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 20px 14px;
+        border-top: 1px solid var(--line);
+        flex: none;
+      }
+      .modal-foot-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .link-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 0;
+      }
+      .link-btn:hover {
+        color: var(--accent);
+      }
+      .info-icon {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        color: #2563eb;
+      }
+      .import-warn {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        font-size: 12px;
+        color: #b45309;
+        line-height: 1.5;
+      }
+      .import-warn svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        margin-top: 2px;
+      }
+      .import-status {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .modal-body {
+        padding: 16px 20px 22px;
+        overflow: auto;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .modal-body p {
+        margin: 0 0 10px;
+      }
+      .modal-body ul {
+        margin: 0 0 10px;
+        padding-left: 20px;
+      }
+      .modal-body code {
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .modal-body a {
+        color: var(--accent);
+      }
+      .tab-del {
+        margin-left: 4px;
+        padding: 0 4px;
+        border-radius: 4px;
+        color: var(--muted);
+      }
+      .tab-del:hover {
+        background: rgba(0, 0, 0, 0.08);
+        color: #dc2626;
+      }
+      @media (max-width: 720px) {
+        body.ai-open {
+          padding-right: 0;
+        }
+      }
+      @media (max-width: 600px) {
+        .wrap {
+          padding: 16px 10px 60px;
+        }
+        h1 {
+          font-size: 19px;
+        }
+        .item {
+          padding: 12px;
+        }
+        .q-text {
+          padding: 10px 12px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a
+          class="github-link"
+          href="https://github.com/yusancky/PaperCrate"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub"
+          title="GitHub"
+          ><svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+            /></svg
+        ></a>
+        <h1>PaperCrate</h1>
+        <div class="toolbar">
+          <button class="btn" id="importBtn" type="button">导入试卷</button
+          ><button class="btn" id="showAll" type="button">显示全部答案</button
+          ><button class="btn" id="frostBtn" type="button" aria-pressed="false">
+            选择题使用磨砂答案
+          </button>
+        </div>
+      </header>
+      <div id="examRoot"></div>
+    </div>
+
+    <div class="modal-backdrop" id="importModal" hidden>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="importModalTitle"
+      >
+        <div class="modal-head">
+          <h2 id="importModalTitle">导入试卷</h2>
+          <button
+            class="modal-close"
+            id="importModalClose"
+            type="button"
+            aria-label="关闭"
+          >
+            ×
+          </button>
+        </div>
+        <div class="dropzone" id="importDrop">
+          <div class="drop-icon">↑</div>
+          <div class="drop-title">点击选择文件，或将 JSON 文件拖到此处</div>
+          <div class="drop-hint">可一次选择多个 .json 文件</div>
+        </div>
+        <input
+          id="importFile"
+          type="file"
+          accept=".json,application/json"
+          multiple
+          hidden
+        />
+        <div class="modal-url">
+          <input
+            id="importUrl"
+            type="url"
+            placeholder="粘贴 JSON 文件链接"
+            aria-label="JSON 链接"
+          /><button class="btn btn-primary" id="importUrlBtn" type="button">
+            从链接导入
+          </button>
+        </div>
+        <div class="modal-foot">
+          <div class="modal-foot-row">
+            <button class="link-btn" id="importHelpBtn" type="button">
+              <svg
+                class="info-icon"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M8 7.2v4" stroke-linecap="round" />
+                <circle
+                  cx="8"
+                  cy="4.9"
+                  r=".8"
+                  fill="currentColor"
+                  stroke="none"
+                /></svg
+              >支持导入的文件类型</button
+            ><span id="importStatus" class="import-status"></span>
+          </div>
+          <div class="import-warn">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M7.13 2.1a1 1 0 0 1 1.74 0l6.1 10.7A1 1 0 0 1 14.1 14.3H1.9a1 1 0 0 1-.87-1.5L7.13 2.1zM8 5.6a.75.75 0 0 0-.75.75v3a.75.75 0 0 0 1.5 0v-3A.75.75 0 0 0 8 5.6zm0 6.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"
+              /></svg
+            ><span
+              >此工具不会检查或阻止导入试卷 JSON
+              文件中可能的恶意代码。请只导入你自己或信任来源的 JSON 文件。</span
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="helpModal" hidden>
+      <div
+        class="modal modal-sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="helpModalTitle"
+      >
+        <div class="modal-head">
+          <h2 id="helpModalTitle">支持导入的文件类型</h2>
+          <button
+            class="modal-close"
+            id="helpModalClose"
+            type="button"
+            aria-label="关闭"
+          >
+            ×
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>
+            支持 <code>.json</code> 试卷文件，可以是单个试卷对象、试卷数组
+            <code>[{...}]</code>，或 <code>{"exams":[{...}]}</code>。图片以
+            base64 data URI 内嵌，或使用可访问的 URL。
+          </p>
+          <p>
+            题面、答案与解析文本支持 KaTeX 公式（TeX
+            语法），以及以下富文本语法：
+          </p>
+          <ul>
+            <li><code>**加粗**</code> 或 <code>__加粗__</code></li>
+            <li><code>*斜体*</code> 或 <code>_斜体_</code></li>
+            <li>
+              <code>[[red]]红色文字[[/]]</code>：颜色支持
+              <code>red</code
+              >、<code>orange</code>、<code>yellow</code>、<code>green</code>、<code>blue</code>、<code>purple</code>、<code>gray</code>、<code
+                >black</code
+              >
+              或 <code>#RRGGBB</code>
+            </li>
+          </ul>
+          <p>
+            完整字段说明见
+            <a
+              href="https://github.com/yusancky/PaperCrate/papercrate-exam-json/SKILL.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              >papercrate-exam-json/SKILL.md</a
+            >。转换试卷时，可将 <code>papercrate-exam-json</code> 作为 Skill
+            提供给 Agent，按规范生成可导入的 JSON 文件。
+          </p>
+        </div>
+      </div>
+    </div>
+    <script>
+      const RICH_COLORS = {
+        red: "#dc2626",
+        orange: "#ea580c",
+        yellow: "#ca8a04",
+        green: "#16a34a",
+        blue: "#2563eb",
+        purple: "#9333ea",
+        gray: "#6b7280",
+        black: "#111827",
+      };
+      function escRich(s) {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+      function richInline(s) {
+        const ph = [];
+        const hold = (h) => {
+          const k = "\uE000" + ph.length + "\uE001";
+          ph.push(h);
+          return k;
+        };
+        s = s.replace(/\*\*([\s\S]+?)\*\*|__([\s\S]+?)__/g, (m, a, b) =>
+          hold("<strong>" + richInline(a || b) + "</strong>"),
+        );
+        s = s.replace(
+          /(^|[^\w\\])\*([^*\n]+?)\*(?!\*)/g,
+          (m, p, b) => p + hold("<em>" + escRich(b) + "</em>"),
+        );
+        s = s.replace(
+          /(^|[^\w\\])_([^_\n]+?)_(?!\w)/g,
+          (m, p, b) => p + hold("<em>" + escRich(b) + "</em>"),
+        );
+        return escRich(s).replace(/\uE000(\d+)\uE001/g, (m, i) => ph[+i]);
+      }
+      function richPlainTeX(s) {
+        const re =
+          /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$[^$\n]+?\$|\\\([^\n]+?\\\))/g;
+        let last = 0,
+          m,
+          out = "";
+        while ((m = re.exec(s)) !== null) {
+          if (m.index > last) out += richInline(s.slice(last, m.index));
+          const raw = m[0];
+          const disp = raw.startsWith("$$") || raw.startsWith("\\[");
+          const tex = raw.startsWith("\\(")
+            ? raw.slice(2, -2)
+            : disp
+              ? raw.slice(2, -2)
+              : raw.slice(1, -1);
+          try {
+            out +=
+              '<span class="' +
+              (disp ? "math-display" : "math-inline") +
+              '">' +
+              katex.renderToString(tex, {
+                displayMode: disp,
+                output: "html",
+                throwOnError: false,
+                strict: false,
+              }) +
+              "</span>";
+          } catch (e) {
+            out += escRich(raw);
+          }
+          last = m.index + raw.length;
+        }
+        if (last < s.length) out += richInline(s.slice(last));
+        return out;
+      }
+      function richTeX(s) {
+        const colRe =
+          /\[\[(red|orange|yellow|green|blue|purple|gray|black|#[0-9a-fA-F]{6})\]\]([\s\S]*?)\[\[\/\]\]/gi;
+        let last = 0,
+          m,
+          out = "";
+        while ((m = colRe.exec(s)) !== null) {
+          if (m.index > last) out += richPlainTeX(s.slice(last, m.index));
+          const col = /^#/.test(m[1])
+            ? m[1].toLowerCase()
+            : RICH_COLORS[m[1].toLowerCase()];
+          out +=
+            '<span class="rich-color" style="color:' +
+            col +
+            '">' +
+            richTeX(m[2]) +
+            "</span>";
+          last = m.index + m[0].length;
+        }
+        if (last < s.length) out += richPlainTeX(s.slice(last));
+        return out;
+      }
+      function renderTeXIn(el) {
+        if (!el || !window.katex || el.dataset.texDone) return;
+        el.dataset.texDone = "1";
+        const walk = (node) => {
+          if (node.nodeType === 3) {
+            const t = node.nodeValue;
+            if (!t || !/[$\\*_]|\[\[/.test(t)) return;
+            const span = document.createElement("span");
+            span.innerHTML = richTeX(t);
+            node.parentNode.replaceChild(span, node);
+          } else if (
+            node.nodeType === 1 &&
+            node.tagName !== "SCRIPT" &&
+            node.tagName !== "STYLE"
+          ) {
+            Array.from(node.childNodes).forEach(walk);
+          }
+        };
+        walk(el);
+      }
+      function renderAllTeX() {
+        document
+          .querySelectorAll(".q-text,.explain,.ansval")
+          .forEach(renderTeXIn);
+      }
+      function loadKatexFallback() {
+        if (window.__katexFallbackLoading) return;
+        window.__katexFallbackLoading = true;
+        var s = document.createElement("script");
+        s.src =
+          "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js";
+        s.crossOrigin = "anonymous";
+        s.onload = renderAllTeX;
+        document.head.appendChild(s);
+      }
+    </script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+      crossorigin="anonymous"
+      onload="renderAllTeX()"
+      onerror="loadKatexFallback()"
+    ></script>
+    <script>
+      window.addEventListener("load", renderAllTeX);
+    </script>
+    <script src="ai-assistant/providers.js"></script>
+    <script src="ai-assistant/context.js"></script>
+    <script src="ai-assistant/storage.js"></script>
+    <script src="ai-assistant/markdown.js"></script>
+    <script src="ai-assistant/app.js"></script>
+    <script src="exams/exam-app.js"></script>
+  </body>
+</html>
