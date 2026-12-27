@@ -143,7 +143,7 @@
     openBtn.addEventListener("click", () => toggleSidebar());
     $("#aiCloseBtn").addEventListener("click", () => toggleSidebar(false));
     $("#aiHistoryBtn").addEventListener("click", openHistoryModal);
-    $("#aiSettingsBtn").addEventListener("click", openSettingsModal);
+    $("#aiSettingsBtn").addEventListener("click", () => openSettingsModal());
     $("#aiNewBtn").addEventListener("click", async () => {
       await ensureImages();
       await createNewConversation(
@@ -756,10 +756,10 @@
     );
   }
 
-  function openSettingsModal(editingId) {
+  function openSettingsModal() {
     wizard = null;
-    if (editingId) {
-      openWizard(editingId);
+    if (!state.providers.length) {
+      openWizard(null);
       return;
     }
     const rows = state.providers
@@ -799,8 +799,8 @@
       <div class="ai-modal-head"><h3>配置</h3><button class="ai-icon-btn" data-close type="button" aria-label="关闭">✕</button></div>
       <div class="ai-modal-body">
         <div id="aiModelListWrap">
-          <div class="ai-cfg-head"><span class="ai-cfg-sec">已添加模型</span><button class="ai-btn primary" data-add type="button">+ 添加模型</button></div>
-          <div class="ai-provider-list">${rows || '<div class="ai-empty-list">尚未添加模型</div>'}</div>
+          <div class="ai-cfg-head"><span class="ai-cfg-sec">已有配置</span><button class="ai-btn primary" data-add type="button">新增配置</button></div>
+          <div class="ai-provider-list">${rows}</div>
         </div>
       </div>`;
     openModal("settings", html);
