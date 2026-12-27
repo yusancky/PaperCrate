@@ -157,8 +157,17 @@
   font-weight: 600;
   color: #374151;
 }
+.ai-subbar .ai-chip,
+.ai-subbar button.ai-mini-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 select.ai-mini-btn {
-  padding: 5px 8px;
+  height: 32px;
+  padding: 0 8px;
   max-width: 230px;
   font-weight: 500;
 }
