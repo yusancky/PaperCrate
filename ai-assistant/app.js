@@ -783,7 +783,7 @@
             ? ""
             : '<button class="ai-btn" data-def="' +
               x.id +
-              '" type="button">设默认</button>') +
+              '" type="button">设为默认</button>') +
           '<button class="ai-btn" data-edit="' +
           x.id +
           '" type="button">编辑</button>' +
