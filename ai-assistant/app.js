@@ -106,7 +106,7 @@
         <button class="ai-mini-btn" id="aiQuickConfigBtn" type="button" hidden>去配置模型</button>
         <button class="ai-mini-btn" id="aiNewBtn" type="button">新建对话</button>
       </div>
-      <div class="ai-messages" id="aiMessages"><div class="ai-empty">勾选左侧题目后可直接提问；未提问不会写入对话历史。<br>请在右上角「配置」中添加模型。</div></div>
+      <div class="ai-messages" id="aiMessages"><div class="ai-empty">勾选左侧题目「选入 AI」可作为上下文。<br>在右上角「配置」设置模型配置。</div></div>
       <div class="ai-context-preview" id="aiContextPreview"></div>
       <div class="ai-input-box">
         <div class="ai-input-row">
@@ -175,6 +175,7 @@
     $("#aiSendBtn").addEventListener("click", sendMessage);
     $("#aiStopBtn").addEventListener("click", stopStreaming);
     $("#aiInput").addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.repeat) return;
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         sendMessage();
@@ -324,17 +325,10 @@
   });
 
   async function createNewConversation(fingerprint, snapshot, manual) {
-    if (!fingerprint) {
-      state.currentConversationId = null;
-      state.pendingConversation = null;
-      state.messages = [];
-      await db.put("meta", { key: "currentConversationId", value: null });
-      renderAll();
-      return;
-    }
     stopStreaming();
     if (ctx && typeof ctx.currentSnapshot === "function")
       snapshot = ctx.currentSnapshot();
+    snapshot = snapshot || [];
     const now = Date.now();
     const first = snapshot[0] || {};
     const title =
@@ -344,7 +338,7 @@
     const conv = {
       id: uid(),
       title: title.trim() || "新对话",
-      questionFingerprint: fingerprint,
+      questionFingerprint: fingerprint || "",
       questionSnapshot: JSON.parse(JSON.stringify(snapshot)),
       providerId: state.activeProviderId || state.defaultProviderId,
       model: (getActiveProvider() && getActiveProvider().model) || "",
@@ -355,7 +349,12 @@
     state.currentConversationId = conv.id;
     state.messages = [];
     renderAll();
-    if (manual) setStatus("已按当前勾选题目新建对话");
+    if (manual)
+      setStatus(
+        snapshot.length
+          ? "已按当前勾选题目新建对话"
+          : "已新建对话（未关联题目）",
+      );
     return conv;
   }
 
@@ -503,8 +502,8 @@
       const e = document.createElement("div");
       e.className = "ai-empty";
       e.innerHTML = state.currentConversationId
-        ? "已按当前勾选题目新建对话，输入问题开始提问。<br>未提问不会写入对话历史。"
-        : "勾选左侧题目后可直接提问；未提问不会写入对话历史。<br>请在右上角「配置」中添加模型。";
+        ? "已新建对话，输入问题开始提问；勾选左侧题目可作为上下文。<br>未提问不会写入对话历史。"
+        : "输入问题开始提问；勾选左侧题目「选入 AI」可作为上下文。<br>请在右上角「配置」中添加模型。";
       box.appendChild(e);
       return;
     }
@@ -534,124 +533,134 @@
   }
 
   async function sendMessage() {
-    if (state.streaming) return;
-    await ensureImages();
-    const input = $("#aiInput");
-    const text = input.value.trim();
-    if (!text) return;
-    let providerCfg = getActiveProvider();
-    if (!providerCfg || !providerCfg.model) {
-      setStatus("请先在「配置」中添加模型并填写 Model 与 API Key", true);
-      openSettingsModal();
-      return;
-    }
-    const secret = await secure.getSecret(providerCfg.id);
-    if (!secret) {
-      setStatus("该模型尚未填写 API Key，请在「配置」中保存", true);
-      openSettingsModal();
-      return;
-    }
-    providerCfg = Object.assign({}, providerCfg, { apiKey: secret });
-
-    if (!state.currentConversationId || !currentConversation()) {
-      await createNewConversation(
-        ctx.currentFingerprint(),
-        ctx.currentSnapshot(),
-        false,
-      );
-    }
-    const conv = currentConversation();
-    if (!conv) return;
-    const now = Date.now();
-    conv.providerId = providerCfg.id;
-    conv.model = providerCfg.model;
-    conv.updatedAt = now;
-    await store.saveConversation(conv);
-    state.conversations = await store.listConversations();
-    state.pendingConversation = null;
-    await db.put("meta", { key: "currentConversationId", value: conv.id });
-    const userMsg = {
-      id: uid(),
-      conversationId: conv.id,
-      role: "user",
-      content: text,
-      status: "completed",
-      createdAt: now,
-    };
-    const aiMsg = {
-      id: uid(),
-      conversationId: conv.id,
-      role: "assistant",
-      content: "",
-      status: "streaming",
-      createdAt: now + 1,
-    };
-    state.messages.push(userMsg, aiMsg);
-    await store.saveMessage(userMsg);
-    await store.saveMessage(aiMsg);
-    input.value = "";
-    renderMessages();
-
-    // Build request strictly from the immutable conversation snapshot: question + answer only (text or image)
-    const history = state.messages
-      .filter(
-        (m) =>
-          m.status !== "error" && m !== aiMsg && m !== userMsg && m.content,
-      )
-      .map((m) => ({ role: m.role, content: m.content }));
-    const messages = [
-      {
-        role: "system",
-        content:
-          "你是学习助手，请基于题目与参考答案作答，使用中文，公式请用 KaTeX 支持的 LaTeX 语法表示。",
-      },
-    ];
-    messages.push.apply(messages, history);
-    messages.push(C.buildRequestMessage(conv.questionSnapshot, text));
-
-    const provider = P.createProvider(providerCfg);
-    const abort = new AbortController();
-    state.abort = abort;
-    state.streaming = true;
-    $("#aiSendBtn").disabled = true;
-    $("#aiStopBtn").classList.add("show");
-    setStatus("正在生成…");
     try {
-      for await (const delta of provider.streamChat(
-        { messages },
-        abort.signal,
-      )) {
-        aiMsg.content += delta;
-        const box = $("#aiMessages");
-        const nodes = $$(".ai-msg", box);
-        if (nodes.length) {
-          const last = nodes[nodes.length - 1];
-          const body = $(".ai-msg-body", last);
-          if (body) M.renderInto(body, aiMsg.content);
-          box.scrollTop = box.scrollHeight;
-        }
+      if (state.streaming) return;
+      await ensureImages();
+      const input = $("#aiInput");
+      const text = input.value.trim();
+      if (!text) return;
+      let providerCfg = getActiveProvider();
+      if (!providerCfg || !providerCfg.model) {
+        setStatus("请先在「配置」中添加模型并填写 Model 与 API Key", true);
+        openSettingsModal();
+        return;
       }
-      aiMsg.status = "completed";
-      setStatus("生成完成");
-    } catch (err) {
-      const ne = P.normalizeError(err);
-      if (ne.name === "AbortError") {
-        aiMsg.status = "completed";
-        if (!aiMsg.content) aiMsg.content = "（已停止生成）";
-        setStatus("已停止生成");
-      } else {
-        aiMsg.status = "error";
-        if (aiMsg.content) aiMsg.content += "\n\n---\n\n⚠️ " + ne.message;
-        else aiMsg.content = "⚠️ " + ne.message;
-        setStatus(ne.message, true);
+      const secret = await secure.getSecret(providerCfg.id);
+      if (!secret) {
+        setStatus("该模型尚未填写 API Key，请在「配置」中保存", true);
+        openSettingsModal();
+        return;
       }
-    } finally {
+      providerCfg = Object.assign({}, providerCfg, { apiKey: secret });
+
+      if (!state.currentConversationId || !currentConversation()) {
+        await createNewConversation(
+          ctx.currentFingerprint(),
+          ctx.currentSnapshot(),
+          false,
+        );
+      }
+      const conv = currentConversation();
+      if (!conv) {
+        setStatus("无法创建对话，请重试", true);
+        return;
+      }
+      const now = Date.now();
+      conv.providerId = providerCfg.id;
+      conv.model = providerCfg.model;
+      conv.updatedAt = now;
+      await store.saveConversation(conv);
+      state.conversations = await store.listConversations();
+      state.pendingConversation = null;
+      await db.put("meta", { key: "currentConversationId", value: conv.id });
+      const userMsg = {
+        id: uid(),
+        conversationId: conv.id,
+        role: "user",
+        content: text,
+        status: "completed",
+        createdAt: now,
+      };
+      const aiMsg = {
+        id: uid(),
+        conversationId: conv.id,
+        role: "assistant",
+        content: "",
+        status: "streaming",
+        createdAt: now + 1,
+      };
+      state.messages.push(userMsg, aiMsg);
+      await store.saveMessage(userMsg);
       await store.saveMessage(aiMsg);
-      state.abort = null;
-      state.streaming = false;
-      $("#aiSendBtn").disabled = false;
-      $("#aiStopBtn").classList.remove("show");
+      input.value = "";
       renderMessages();
+
+      // Build request strictly from the immutable conversation snapshot: question + answer only (text or image)
+      const history = state.messages
+        .filter(
+          (m) =>
+            m.status !== "error" && m !== aiMsg && m !== userMsg && m.content,
+        )
+        .map((m) => ({ role: m.role, content: m.content }));
+      const messages = [
+        {
+          role: "system",
+          content:
+            "你是学习助手，请基于题目与参考答案作答，使用中文，公式请用 KaTeX 支持的 TeX 语法表示。",
+        },
+      ];
+      messages.push.apply(messages, history);
+      messages.push(C.buildRequestMessage(conv.questionSnapshot, text));
+
+      const provider = P.createProvider(providerCfg);
+      const abort = new AbortController();
+      state.abort = abort;
+      state.streaming = true;
+      $("#aiSendBtn").disabled = true;
+      $("#aiStopBtn").classList.add("show");
+      setStatus("正在生成…");
+      try {
+        for await (const delta of provider.streamChat(
+          { messages },
+          abort.signal,
+        )) {
+          aiMsg.content += delta;
+          const box = $("#aiMessages");
+          const nodes = $$(".ai-msg", box);
+          if (nodes.length) {
+            const last = nodes[nodes.length - 1];
+            const body = $(".ai-msg-body", last);
+            if (body) M.renderInto(body, aiMsg.content);
+            box.scrollTop = box.scrollHeight;
+          }
+        }
+        aiMsg.status = "completed";
+        setStatus("生成完成");
+      } catch (err) {
+        const ne = P.normalizeError(err);
+        if (ne.name === "AbortError") {
+          aiMsg.status = "completed";
+          if (!aiMsg.content) aiMsg.content = "（已停止生成）";
+          setStatus("已停止生成");
+        } else {
+          aiMsg.status = "error";
+          if (aiMsg.content) aiMsg.content += "\n\n---\n\n⚠️ " + ne.message;
+          else aiMsg.content = "⚠️ " + ne.message;
+          setStatus(ne.message, true);
+        }
+      } finally {
+        try {
+          await store.saveMessage(aiMsg);
+        } catch (_) {}
+        state.abort = null;
+        state.streaming = false;
+        $("#aiSendBtn").disabled = false;
+        $("#aiStopBtn").classList.remove("show");
+        renderMessages();
+      }
+    } catch (err) {
+      stopStreaming();
+      setStatus("发送失败：" + P.normalizeError(err).message, true);
     }
   }
 
