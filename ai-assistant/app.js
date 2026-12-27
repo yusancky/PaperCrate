@@ -103,6 +103,7 @@
       <div class="ai-subbar">
         <span id="aiContextBadge" class="ai-chip">关联题目 0 道</span>
         <select id="aiQuickProvider" class="ai-mini-btn" title="模型切换"></select>
+        <button class="ai-mini-btn" id="aiQuickConfigBtn" type="button" hidden>去配置模型</button>
         <button class="ai-mini-btn" id="aiNewBtn" type="button">新建对话</button>
       </div>
       <div class="ai-messages" id="aiMessages"><div class="ai-empty">勾选左侧题目后可直接提问；未提问不会写入对话历史。<br>请在右上角「配置」中添加模型。</div></div>
@@ -143,7 +144,7 @@
     openBtn.addEventListener("click", () => toggleSidebar());
     $("#aiCloseBtn").addEventListener("click", () => toggleSidebar(false));
     $("#aiHistoryBtn").addEventListener("click", openHistoryModal);
-    $("#aiSettingsBtn").addEventListener("click", openSettingsModal);
+    $("#aiSettingsBtn").addEventListener("click", () => openSettingsModal());
     $("#aiNewBtn").addEventListener("click", async () => {
       await ensureImages();
       await createNewConversation(
@@ -182,6 +183,7 @@
     $("#aiQuickProvider").addEventListener("change", (e) => {
       state.activeProviderId = e.target.value || null;
     });
+    $("#aiQuickConfigBtn").addEventListener("click", () => openSettingsModal());
     resizer.addEventListener("mousedown", (e) => {
       e.preventDefault();
       resizer.classList.add("dragging");
@@ -423,13 +425,12 @@
 
   function renderQuickProvider() {
     const sel = $("#aiQuickProvider");
-    sel.innerHTML = "";
-    if (!state.providers.length) {
-      const o = document.createElement("option");
-      o.textContent = "未配置模型 · 点配置";
-      sel.appendChild(o);
-      return;
-    }
+    const cfgBtn = $("#aiQuickConfigBtn");
+    const hasProviders = state.providers.length > 0;
+    sel.hidden = !hasProviders;
+    cfgBtn.hidden = hasProviders;
+    if (!hasProviders) return;
+    sel.textContent = "";
     state.providers.forEach((p) => {
       const o = document.createElement("option");
       o.value = p.id;
@@ -756,10 +757,10 @@
     );
   }
 
-  function openSettingsModal(editingId) {
+  function openSettingsModal() {
     wizard = null;
-    if (editingId) {
-      openWizard(editingId);
+    if (!state.providers.length) {
+      openWizard(null);
       return;
     }
     const rows = state.providers
@@ -782,7 +783,7 @@
             ? ""
             : '<button class="ai-btn" data-def="' +
               x.id +
-              '" type="button">设默认</button>') +
+              '" type="button">设为默认</button>') +
           '<button class="ai-btn" data-edit="' +
           x.id +
           '" type="button">编辑</button>' +
@@ -799,8 +800,8 @@
       <div class="ai-modal-head"><h3>配置</h3><button class="ai-icon-btn" data-close type="button" aria-label="关闭">✕</button></div>
       <div class="ai-modal-body">
         <div id="aiModelListWrap">
-          <div class="ai-cfg-head"><span class="ai-cfg-sec">已添加模型</span><button class="ai-btn primary" data-add type="button">+ 添加模型</button></div>
-          <div class="ai-provider-list">${rows || '<div class="ai-empty-list">尚未添加模型</div>'}</div>
+          <div class="ai-cfg-head"><span class="ai-cfg-sec">已有配置</span><button class="ai-btn primary" data-add type="button">新增配置</button></div>
+          <div class="ai-provider-list">${rows}</div>
         </div>
       </div>`;
     openModal("settings", html);
@@ -1064,7 +1065,10 @@
       return;
     }
     if (e.target.hasAttribute("data-next")) {
-      if (wizard.step === 2) {
+      if (wizard.step === 1 && wizard.presetId) {
+        wizard.step = 2;
+        renderWizard();
+      } else if (wizard.step === 2) {
         if (!String(wizard.data.baseURL || "").trim()) return;
         wizard.s3Backup = cloneWizardData(wizard.data);
         wizard.step = 3;
