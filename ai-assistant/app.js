@@ -103,6 +103,7 @@
       <div class="ai-subbar">
         <span id="aiContextBadge" class="ai-chip">关联题目 0 道</span>
         <select id="aiQuickProvider" class="ai-mini-btn" title="模型切换"></select>
+        <button class="ai-mini-btn" id="aiQuickConfigBtn" type="button" hidden>去配置模型</button>
         <button class="ai-mini-btn" id="aiNewBtn" type="button">新建对话</button>
       </div>
       <div class="ai-messages" id="aiMessages"><div class="ai-empty">勾选左侧题目后可直接提问；未提问不会写入对话历史。<br>请在右上角「配置」中添加模型。</div></div>
@@ -182,6 +183,7 @@
     $("#aiQuickProvider").addEventListener("change", (e) => {
       state.activeProviderId = e.target.value || null;
     });
+    $("#aiQuickConfigBtn").addEventListener("click", () => openSettingsModal());
     resizer.addEventListener("mousedown", (e) => {
       e.preventDefault();
       resizer.classList.add("dragging");
@@ -423,13 +425,12 @@
 
   function renderQuickProvider() {
     const sel = $("#aiQuickProvider");
-    sel.innerHTML = "";
-    if (!state.providers.length) {
-      const o = document.createElement("option");
-      o.textContent = "未配置模型 · 点配置";
-      sel.appendChild(o);
-      return;
-    }
+    const cfgBtn = $("#aiQuickConfigBtn");
+    const hasProviders = state.providers.length > 0;
+    sel.hidden = !hasProviders;
+    cfgBtn.hidden = hasProviders;
+    if (!hasProviders) return;
+    sel.textContent = "";
     state.providers.forEach((p) => {
       const o = document.createElement("option");
       o.value = p.id;
