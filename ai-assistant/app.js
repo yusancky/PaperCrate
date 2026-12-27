@@ -1064,7 +1064,10 @@
       return;
     }
     if (e.target.hasAttribute("data-next")) {
-      if (wizard.step === 2) {
+      if (wizard.step === 1 && wizard.presetId) {
+        wizard.step = 2;
+        renderWizard();
+      } else if (wizard.step === 2) {
         if (!String(wizard.data.baseURL || "").trim()) return;
         wizard.s3Backup = cloneWizardData(wizard.data);
         wizard.step = 3;
