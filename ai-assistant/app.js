@@ -415,7 +415,14 @@
       $("#aiContextPreview").appendChild(
         document.createTextNode(
           list
-            .map((q) => q.exam.split("·")[0].trim() + " " + q.number)
+            .map(
+              (q) =>
+                String(q.exam || "")
+                  .split("·")[0]
+                  .trim() +
+                " " +
+                (q.number || ""),
+            )
             .join("、"),
         ),
       );
@@ -485,7 +492,7 @@
       () =>
         navigator.clipboard &&
         navigator.clipboard.writeText(
-          m.content.replace(/^\[CONTEXT\][^\n]*\n?/, ""),
+          String(m.content || "").replace(/^\[CONTEXT\][^\n]*\n?/, ""),
         ),
     );
     actions.appendChild(copy);
