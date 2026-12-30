@@ -316,6 +316,7 @@
       saveSelection(ids);
       renderContextBadge(snapshot);
       if (isEmpty) {
+        stopStreaming();
         state.currentConversationId = null;
         state.pendingConversation = null;
         state.messages = [];
