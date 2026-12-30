@@ -294,6 +294,9 @@
     cb.className = "q-check";
     cb.dataset.qid = id;
     cb.setAttribute("aria-label", "勾选题目 " + id + " 发送给 AI");
+    const on = loadSelection().includes(id);
+    cb.checked = on;
+    art.classList.toggle("selected", on);
     wrap.appendChild(cb);
     wrap.appendChild(document.createTextNode("选入 AI"));
     $(".item-head", art).appendChild(wrap);
