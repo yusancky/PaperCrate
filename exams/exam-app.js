@@ -277,7 +277,9 @@
     try {
       await writeImports(items);
     } catch (err) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(items));
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(items));
+      } catch (_) {}
       throw err;
     }
   }
@@ -289,11 +291,17 @@
     if (!list.length || !list.some((e) => e.questions.length))
       throw new Error("文件中没有 questions 题目数组");
     const existing = new Set(exams.map((e) => e.id));
+    const prevLen = exams.length;
     list.forEach((e) => {
       if (existing.has(e.id)) e.id = e.id + "-" + Date.now();
       exams.push(e);
     });
-    await saveImports();
+    try {
+      await saveImports();
+    } catch (err) {
+      exams.length = prevLen;
+      throw err;
+    }
     activeId = list[0].id;
     render();
     document
@@ -484,11 +492,27 @@
 
   (async () => {
     try {
-      const r = await fetch("exams/manifest.json");
+      const manifestURL = new URL("exams/manifest.json", location.href);
+      const r = await fetch(manifestURL.href);
+      if (!r.ok)
+        throw new Error("manifest.json 加载失败 (HTTP " + r.status + ")");
       const manifest = await r.json();
       const builtin = await Promise.all(
         (manifest.exams || []).map(async (m) => {
-          const res = await fetch(m.file);
+          const file = String(m.file || "");
+          const isAbsolute =
+            /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(file) || file.startsWith("/");
+          // Bare filenames in manifest.json are relative to exams/;
+          // "exams/..." and absolute URLs are relative to the page.
+          const fileURL =
+            !isAbsolute && !file.startsWith("exams/")
+              ? new URL(file, manifestURL)
+              : new URL(file, location.href);
+          const res = await fetch(fileURL.href);
+          if (!res.ok)
+            throw new Error(
+              "试卷 " + m.file + " 加载失败 (HTTP " + res.status + ")",
+            );
           return normalizeExam(await res.json(), res.url)[0];
         }),
       );
