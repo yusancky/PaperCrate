@@ -177,6 +177,8 @@
             (e.id === activeId ? " active" : "") +
             '" id="tab-' +
             esc(e.id) +
+            '" data-panel="' +
+            esc(e.id) +
             '">' +
             '<div class="section-head"><h2>' +
             esc(e.title) +
@@ -197,6 +199,25 @@
         .querySelectorAll(".toggle:not(:disabled)")
         .forEach((b) => setToggle(b, true));
     if (window.renderAllTeX) window.renderAllTeX();
+  }
+
+  function activateTab(id) {
+    document
+      .querySelectorAll(".tab")
+      .forEach((t) => t.classList.remove("active"));
+    document
+      .querySelectorAll(".panel")
+      .forEach((p) => p.classList.remove("active"));
+    if (id == null) return;
+    const key = String(id);
+    const tab = root.querySelector(
+      '.tab[data-tab="' + CSS.escape(key) + '"]',
+    );
+    const panel = root.querySelector(
+      '.panel[data-panel="' + CSS.escape(key) + '"]',
+    );
+    if (tab) tab.classList.add("active");
+    if (panel) panel.classList.add("active");
   }
 
   function setToggle(btn, open) {
@@ -296,18 +317,7 @@
     await saveImports();
     activeId = list[0].id;
     render();
-    document
-      .querySelectorAll(".tab")
-      .forEach((t) => t.classList.remove("active"));
-    document
-      .querySelectorAll(".panel")
-      .forEach((p) => p.classList.remove("active"));
-    const tab = root.querySelector(
-      '.tab[data-tab="' + CSS.escape(activeId) + '"]',
-    );
-    const panel = document.getElementById("tab-" + activeId);
-    if (tab) tab.classList.add("active");
-    if (panel) panel.classList.add("active");
+    activateTab(activeId);
     window.scrollTo({ top: 0, behavior: "smooth" });
     return list.length;
   }
@@ -334,32 +344,13 @@
       }
       if (activeId === id) activeId = exams.length ? exams[0].id : null;
       render();
-      document
-        .querySelectorAll(".tab")
-        .forEach((t) => t.classList.remove("active"));
-      document
-        .querySelectorAll(".panel")
-        .forEach((p) => p.classList.remove("active"));
-      const tab = root.querySelector(
-        '.tab[data-tab="' + CSS.escape(activeId) + '"]',
-      );
-      const panel = document.getElementById("tab-" + activeId);
-      if (tab) tab.classList.add("active");
-      if (panel) panel.classList.add("active");
+      activateTab(activeId);
       return;
     }
     const tab = ev.target.closest(".tab");
     if (tab) {
       activeId = tab.dataset.tab;
-      document
-        .querySelectorAll(".tab")
-        .forEach((t) => t.classList.remove("active"));
-      document
-        .querySelectorAll(".panel")
-        .forEach((p) => p.classList.remove("active"));
-      tab.classList.add("active");
-      const panel = document.getElementById("tab-" + activeId);
-      if (panel) panel.classList.add("active");
+      activateTab(activeId);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
