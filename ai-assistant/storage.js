@@ -249,7 +249,15 @@
       const all = await this.db.all("messages");
       return all
         .filter((m) => m.conversationId === conversationId)
-        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+        .map((m) =>
+          m.status === "streaming"
+            ? Object.assign({}, m, {
+                status: "completed",
+                content: m.content || "（生成中断）",
+              })
+            : m,
+        );
     }
     async deleteAll() {
       await this.db.clearAll();
