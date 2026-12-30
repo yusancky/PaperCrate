@@ -159,6 +159,20 @@
       )
         return;
       stopStreaming();
+      try {
+        localStorage.removeItem(selKey);
+      } catch (_) {}
+      ctx.selected.clear();
+      ctx.lastFingerprint = "";
+      if (ctx.timer) {
+        clearTimeout(ctx.timer);
+        ctx.timer = null;
+      }
+      $$(".q-check").forEach((cb) => {
+        cb.checked = false;
+        const art = cb.closest("article.item");
+        if (art) art.classList.remove("selected");
+      });
       await store.deleteAll();
       state.conversations = [];
       state.messages = [];
