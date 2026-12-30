@@ -103,7 +103,7 @@
       }
       if (p.startsWith("`") && p.endsWith("`") && p.length > 2) {
         const c = document.createElement("code");
-        c.className = "inline-code";
+        c.className = "ai-inline-code";
         c.textContent = p.slice(1, -1);
         el.appendChild(c);
         continue;
@@ -177,12 +177,12 @@
         code.appendChild(highlight(codeLines.join("\n"), lang));
         pre.appendChild(code);
         const bar = document.createElement("div");
-        bar.className = "code-toolbar";
+        bar.className = "ai-code-toolbar";
         const tag = document.createElement("span");
         tag.textContent = lang || "code";
         const copy = document.createElement("button");
         copy.type = "button";
-        copy.className = "code-copy";
+        copy.className = "ai-code-copy";
         copy.textContent = "复制";
         copy.addEventListener(
           "click",
@@ -198,7 +198,7 @@
         bar.appendChild(tag);
         bar.appendChild(copy);
         const box = document.createElement("div");
-        box.className = "code-box";
+        box.className = "ai-code-box";
         box.appendChild(bar);
         box.appendChild(pre);
         container.appendChild(box);
