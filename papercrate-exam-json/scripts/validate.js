@@ -40,9 +40,12 @@ function validateExam(raw, label) {
     return { errs, warns, count: 0 };
   }
   let count = 0;
+  const examIds = new Set();
   list.forEach((e, ei) => {
     const tag = "试卷[" + ei + "]";
     if (!e.id || typeof e.id !== "string") add(errs, tag + " 缺少字符串 id");
+    else if (examIds.has(e.id)) add(errs, tag + " 试卷 id 重复：" + e.id);
+    else examIds.add(e.id);
     if (!e.title || typeof e.title !== "string")
       add(errs, tag + " 缺少字符串 title");
     if (!Array.isArray(e.questions) || !e.questions.length) {
