@@ -34,7 +34,12 @@
     );
   let exams = [],
     activeId = null,
-    allVisible = false;
+    allVisible = false,
+    importSeq = 0;
+
+  function uniqueImportId(ei) {
+    return "import-" + Date.now() + "-" + ++importSeq + "-" + ei;
+  }
 
   const normalizeImages = (v, base) =>
     (Array.isArray(v) ? v : v ? [v] : [])
@@ -65,7 +70,7 @@
         ? raw.exams
         : [raw];
     return list.filter(Boolean).map((e, ei) => {
-      const id = String(e.id || "import-" + Date.now() + "-" + ei);
+      const id = String(e.id || uniqueImportId(ei));
       const title = String(e.title || e.name || id);
       const questions = (Array.isArray(e.questions) ? e.questions : []).map(
         (q, qi) => ({
@@ -290,7 +295,9 @@
       throw new Error("文件中没有 questions 题目数组");
     const existing = new Set(exams.map((e) => e.id));
     list.forEach((e) => {
-      if (existing.has(e.id)) e.id = e.id + "-" + Date.now();
+      while (existing.has(e.id))
+        e.id = e.id + "-" + Date.now() + "-" + ++importSeq;
+      existing.add(e.id);
       exams.push(e);
     });
     await saveImports();
