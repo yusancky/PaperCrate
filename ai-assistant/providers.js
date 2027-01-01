@@ -158,36 +158,37 @@
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let eventName = "";
+    let dataLines = [];
+    function* dispatch() {
+      if (dataLines.length)
+        yield { event: eventName, data: dataLines.join("\n") };
+      dataLines = [];
+      eventName = "";
+    }
+    function* processLine(line) {
+      if (line === "") return yield* dispatch();
+      if (line.startsWith(":")) return;
+      if (line.startsWith("event:")) {
+        eventName = line.slice(6).trim();
+        return;
+      }
+      if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+    }
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder
-        .decode(value, { stream: true })
-        .replace(/\r\n/g, "\n")
-        .replace(/\r/g, "\n");
+      buffer += decoder.decode(value, { stream: true });
       let idx;
       while ((idx = buffer.indexOf("\n")) !== -1) {
-        const line = buffer.slice(0, idx);
+        const line = buffer.slice(0, idx).replace(/\r$/, "");
         buffer = buffer.slice(idx + 1);
-        if (line === "") {
-          if (buffer.startsWith("\n")) {
-            buffer = buffer.slice(1);
-            continue;
-          }
-          continue;
-        }
-        if (line.startsWith(":")) continue;
-        if (line.startsWith("event:")) {
-          eventName = line.slice(6).trim();
-          continue;
-        }
-        if (line.startsWith("data:")) {
-          const data = line.slice(5).trim();
-          yield { event: eventName, data };
-          eventName = "";
-        }
+        yield* processLine(line);
       }
     }
+    buffer += decoder.decode();
+    buffer = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    if (buffer) yield* processLine(buffer);
+    yield* dispatch();
   }
 
   function extractOpenAIDelta(parsed) {
