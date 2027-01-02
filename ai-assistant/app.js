@@ -44,6 +44,7 @@
     defaultProviderId: null,
     activeProviderId: null,
     streaming: false,
+    sending: false,
     abort: null,
     modal: null,
   };
@@ -544,8 +545,9 @@
   }
 
   async function sendMessage() {
+    if (state.sending || state.streaming) return;
+    state.sending = true;
     try {
-      if (state.streaming) return;
       await ensureImages();
       const input = $("#aiInput");
       const text = input.value.trim();
@@ -672,6 +674,8 @@
     } catch (err) {
       stopStreaming();
       setStatus("发送失败：" + P.normalizeError(err).message, true);
+    } finally {
+      state.sending = false;
     }
   }
 
